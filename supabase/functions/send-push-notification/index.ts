@@ -348,6 +348,9 @@ function encryptedContentForFcmPayload(raw: string): string {
   return "";
 }
 
+/** A refused caller: answered 401, not 500. */
+class AuthError extends Error {}
+
 function getBearerToken(req: Request): string | null {
   const authHeader = req.headers.get("authorization") ?? req.headers.get("Authorization");
   return authHeader?.replace(/^Bearer\s+/i, "") ?? null;
@@ -412,6 +415,13 @@ async function resolveChatMessageRequest(
   const providedBody = asNonEmptyString(requestBody.body);
 
   if (providedRecipientUserId && providedTitle && providedBody) {
+    // A full payload names its own recipient, title and body, so only trusted service callers
+    // (the service role key or the cron secret) may send one. This used to rest on the gateway's
+    // Verify JWT, which any signed-in token or the public anon key passed; Verify JWT is off since
+    // the move to asymmetric signing keys (2026-12-19).
+    if (!isServiceSecretRequest(req)) {
+      throw new AuthError("Full-payload pushes are for service callers only");
+    }
     const data = requestBody.data ?? {};
     const senderUserId = asNonEmptyString(data.sender_user_id);
     const messageId = asNonEmptyString(data.message_id);
@@ -816,6 +826,9 @@ Deno.serve(async (req: Request) => {
 
     return json({ success: errors.length === 0, sent, errors });
   } catch (error) {
+    if (error instanceof AuthError) {
+      return json({ success: false, sent: 0, error: "unauthorized" }, 401);
+    }
     console.error("Fatal error in send-push-notification", error instanceof Error ? error.message : String(error));
     return json({ success: false, sent: 0, error: String(error) }, 500);
   }
