@@ -1,5 +1,7 @@
 # Click (KMP) — Mobile app
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 > **Anti-doomscrolling · Stop scrolling, start living.**  
 > Click is built as a **people-first social utility**: fewer infinite feeds, more real-world presence. We optimize for intentional connection—not passive consumption—so moments in the room matter more than minutes on the timeline.
 
